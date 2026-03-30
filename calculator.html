@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mortgage Calculator</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f5f5f5; }
+        
+        nav { background: #1a1a2e; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        nav h1 { color: white; font-size: 24px; }
+        nav a { color: #e0e0e0; text-decoration: none; margin-left: 20px; }
+        nav a:hover { color: #4fc3f7; }
+
+        .container { max-width: 600px; margin: 40px auto; padding: 0 20px; }
+        h2 { color: #1a1a2e; margin-bottom: 20px; }
+
+        .calc-box { background: white; border-radius: 12px; padding: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; color: #333; font-weight: bold; }
+        input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; }
+        button { width: 100%; padding: 15px; background: #1a1a2e; color: white; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; margin-top: 10px; }
+        button:hover { background: #4fc3f7; color: #1a1a2e; }
+
+        .result { margin-top: 20px; padding: 20px; background: #e3f2fd; border-radius: 8px; text-align: center; display: none; }
+        .result h3 { color: #1a1a2e; font-size: 24px; }
+        .result p { color: #666; margin-top: 8px; }
+
+        footer { text-align: center; padding: 20px; background: #1a1a2e; color: #b0bec5; margin-top: 40px; }
+    </style>
+</head>
+<body>
+    <nav>
+        <h1>🏠 Real Estate AI</h1>
+        <div>
+            <a href="index.html">Home</a>
+            <a href="listings.html">Listings</a>
+            <a href="calculator.html">Calculator</a>
+            <a href="chat.html">AI Chat</a>
+            <a href="upload.html">Upload</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h2>🧮 Mortgage Calculator</h2>
+        
+        <div class="calc-box">
+            <div class="form-group">
+                <label>Property Price (PKR)</label>
+                <input type="number" id="price" placeholder="e.g. 15000000" />
+            </div>
+            <div class="form-group">
+                <label>Down Payment (PKR)</label>
+                <input type="number" id="down_payment" placeholder="e.g. 3000000" />
+            </div>
+            <div class="form-group">
+                <label>Loan Duration (Years)</label>
+                <input type="number" id="years" placeholder="e.g. 20" />
+            </div>
+            <div class="form-group">
+                <label>Annual Interest Rate (%)</label>
+                <input type="number" id="rate" placeholder="e.g. 12" />
+            </div>
+            <button onclick="calculate()">Calculate Monthly Payment</button>
+
+            <div class="result" id="result">
+                <h3 id="monthly-payment"></h3>
+                <p id="result-details"></p>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>© 2024 Real Estate AI Platform | Built by Ghulam Mustafa</p>
+    </footer>
+
+    <script>
+        async function calculate() {
+            const price = document.getElementById("price").value;
+            const down = document.getElementById("down_payment").value;
+            const years = document.getElementById("years").value;
+            const rate = document.getElementById("rate").value;
+
+            if (!price || !down || !years || !rate) {
+                alert("Please fill all fields!");
+                return;
+            }
+
+            const message = `calculate mortgage for price ${price} down payment ${down} years ${years} rate ${rate}`;
+            
+            const res = await fetch("http://localhost:8000/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message: message })
+            });
+
+            const data = await res.json();
+            document.getElementById("monthly-payment").innerText = data.reply;
+            document.getElementById("result-details").innerText = `Loan Amount: PKR ${(price - down).toLocaleString()}`;
+            document.getElementById("result").style.display = "block";
+        }
+    </script>
+</body>
+</html>

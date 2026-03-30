@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Property Listings</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f5f5f5; }
+        
+        nav { background: #1a1a2e; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        nav h1 { color: white; font-size: 24px; }
+        nav a { color: #e0e0e0; text-decoration: none; margin-left: 20px; }
+        nav a:hover { color: #4fc3f7; }
+
+        .container { max-width: 1100px; margin: 40px auto; padding: 0 20px; }
+        h2 { color: #1a1a2e; margin-bottom: 20px; }
+
+        .filters { background: white; padding: 20px; border-radius: 12px; display: flex; gap: 15px; margin-bottom: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); flex-wrap: wrap; }
+        .filters input { padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; }
+        .filters button { padding: 10px 25px; background: #1a1a2e; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 15px; }
+        .filters button:hover { background: #4fc3f7; color: #1a1a2e; }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .property-card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .property-card h3 { color: #1a1a2e; margin-bottom: 10px; font-size: 16px; border-bottom: 2px solid #4fc3f7; padding-bottom: 8px; }
+        .property-card .details { color: #555; font-size: 14px; margin: 5px 0; }
+        .property-card .description { color: #888; font-size: 13px; margin-top: 8px; }
+
+        footer { text-align: center; padding: 20px; background: #1a1a2e; color: #b0bec5; margin-top: 40px; }
+    </style>
+</head>
+<body>
+    <nav>
+        <h1>🏠 Real Estate AI</h1>
+        <div>
+            <a href="index.html">Home</a>
+            <a href="listings.html">Listings</a>
+            <a href="calculator.html">Calculator</a>
+            <a href="chat.html">AI Chat</a>
+            <a href="upload.html">Upload</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h2>🏠 Property Listings</h2>
+        
+        <div class="filters">
+            <input type="text" id="location" placeholder="Search by location..." />
+            <input type="number" id="max_price" placeholder="Max price (PKR)..." />
+            <button onclick="searchProperties()">Search</button>
+            <button onclick="loadProperties()">Show All</button>
+        </div>
+
+        <div class="grid" id="properties-grid"></div>
+    </div>
+
+    <footer>
+        <p>© 2024 Real Estate AI Platform | Built by Ghulam Mustafa</p>
+    </footer>
+
+    <script>
+        async function loadProperties() {
+            document.getElementById("properties-grid").innerHTML = "<p>Loading...</p>";
+            const res = await fetch("http://localhost:8000/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message: "show all properties" })
+            });
+            const data = await res.json();
+            document.getElementById("properties-grid").innerHTML = formatProperties(data.reply);
+        }
+
+        async function searchProperties() {
+            const location = document.getElementById("location").value;
+            const max_price = document.getElementById("max_price").value;
+            let message = `show properties`;
+            if (location) message += ` in ${location}`;
+            if (max_price) message += ` under ${max_price}`;
+
+            document.getElementById("properties-grid").innerHTML = "<p>Searching...</p>";
+            const res = await fetch("http://localhost:8000/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message: message })
+            });
+            const data = await res.json();
+            document.getElementById("properties-grid").innerHTML = formatProperties(data.reply);
+        }
+
+        function formatProperties(text) {
+            const lines = text.split('\n').filter(l => l.trim());
+            let html = '';
+            let card = '';
+
+            lines.forEach(line => {
+                if (line.match(/^\d+\./)) {
+                    if (card) html += `<div class="property-card">${card}</div>`;
+                    card = `<h3>${line}</h3>`;
+                } else if (line.startsWith('*')) {
+                    card += `<p class="details">${line.replace(/\*/g, '')}</p>`;
+                } else if (line.trim()) {
+                    card += `<p class="description">${line}</p>`;
+                }
+            });
+
+            if (card) html += `<div class="property-card">${card}</div>`;
+            return html || '<p>No properties found.</p>';
+        }
+
+        loadProperties();
+    </script>
+</body>
+</html>

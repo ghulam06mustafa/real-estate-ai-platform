@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Documents</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f5f5f5; }
+        
+        nav { background: #1a1a2e; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        nav h1 { color: white; font-size: 24px; }
+        nav a { color: #e0e0e0; text-decoration: none; margin-left: 20px; }
+        nav a:hover { color: #4fc3f7; }
+
+        .container { max-width: 700px; margin: 40px auto; padding: 0 20px; }
+        h2 { color: #1a1a2e; margin-bottom: 20px; }
+
+        .upload-box { background: white; border-radius: 12px; padding: 40px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .upload-area { border: 2px dashed #4fc3f7; border-radius: 12px; padding: 40px; margin-bottom: 20px; cursor: pointer; text-align: center; }
+        .upload-area:hover { background: #e3f2fd; }
+        .upload-area span { font-size: 48px; }
+        .upload-area p { color: #666; margin-top: 10px; font-size: 15px; }
+        input[type="file"] { display: none; }
+        
+        button { width: 100%; padding: 15px; background: #1a1a2e; color: white; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; margin-top: 10px; }
+        button:hover { background: #4fc3f7; color: #1a1a2e; }
+
+        .status { margin-top: 20px; padding: 15px; border-radius: 8px; display: none; text-align: center; font-size: 15px; }
+        .success { background: #e8f5e9; color: #2e7d32; }
+        .error { background: #ffebee; color: #c62828; }
+        .loading { background: #fff3e0; color: #e65100; }
+
+        .info-box { background: #e3f2fd; border-radius: 8px; padding: 15px; margin-top: 20px; }
+        .info-box p { color: #1a1a2e; font-size: 14px; margin-bottom: 8px; }
+
+        .chat-section { margin-top: 30px; }
+        .chat-section h3 { color: #1a1a2e; margin-bottom: 15px; }
+        .chat-box { background: #f9f9f9; border-radius: 12px; padding: 20px; height: 300px; overflow-y: auto; margin-bottom: 15px; border: 1px solid #ddd; }
+        .message { margin: 10px 0; padding: 10px 15px; border-radius: 10px; max-width: 80%; line-height: 1.5; }
+        .user { background: #1a1a2e; color: white; margin-left: auto; text-align: right; }
+        .assistant { background: #e3f2fd; color: #333; }
+        .input-area { display: flex; gap: 10px; }
+        .input-area input { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; }
+        .input-area button { width: auto; margin-top: 0; padding: 12px 25px; }
+
+        footer { text-align: center; padding: 20px; background: #1a1a2e; color: #b0bec5; margin-top: 40px; }
+    </style>
+</head>
+<body>
+    <nav>
+        <h1>🏠 Real Estate AI</h1>
+        <div>
+            <a href="index.html">Home</a>
+            <a href="listings.html">Listings</a>
+            <a href="calculator.html">Calculator</a>
+            <a href="chat.html">AI Chat</a>
+            <a href="upload.html">Upload</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h2>📄 Upload Documents</h2>
+
+        <div class="upload-box">
+            <div class="upload-area" onclick="document.getElementById('file-input').click()">
+                <span>📄</span>
+                <p id="file-name">Click to select a PDF file</p>
+            </div>
+
+            <input type="file" id="file-input" accept=".pdf" onchange="fileSelected()" />
+            <button onclick="uploadFile()">Upload PDF</button>
+
+            <div class="status" id="status"></div>
+
+            <div class="info-box">
+                <p>📌 Upload property documents, contracts or brochures</p>
+                <p>📌 AI will read and answer questions about them</p>
+                <p>📌 Only PDF files are supported</p>
+            </div>
+        </div>
+
+        <div class="chat-section">
+            <h3>💬 Ask about the uploaded document</h3>
+            <div class="chat-box" id="chat-box"></div>
+            <div class="input-area">
+                <input type="text" id="user-input" placeholder="Ask about the document..." onkeypress="handleKey(event)" />
+                <button onclick="sendMessage()">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>© 2024 Real Estate AI Platform | Built by Ghulam Mustafa</p>
+    </footer>
+
+    <script>
+        let sessionId = null;
+
+        function fileSelected() {
+            const file = document.getElementById("file-input").files[0];
+            if (file) {
+                document.getElementById("file-name").innerText = "Selected: " + file.name;
+            }
+        }
+
+        async function uploadFile() {
+            const file = document.getElementById("file-input").files[0];
+            if (!file) {
+                alert("Please select a PDF file!");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("file", file);
+
+            const status = document.getElementById("status");
+            status.style.display = "block";
+            status.className = "status loading";
+            status.innerText = "⏳ Uploading and processing...";
+
+            try {
+                const res = await fetch("http://localhost:8000/upload_pdf", {
+                    method: "POST",
+                    body: formData
+                });
+                const data = await res.json();
+                status.className = "status success";
+                status.innerText = "✅ " + data.message + " You can now ask questions below!";
+
+                const sessionRes = await fetch("http://localhost:8000/new_session");
+                const sessionData = await sessionRes.json();
+                sessionId = sessionData.session_id;
+
+            } catch (error) {
+                status.className = "status error";
+                status.innerText = "❌ Upload failed! Make sure backend is running.";
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById("user-input");
+            const message = input.value.trim();
+            if (!message) return;
+
+            addMessage(message, "user");
+            input.value = "";
+
+            const res = await fetch("http://localhost:8000/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message: message, session_id: sessionId })
+            });
+
+            const data = await res.json();
+            sessionId = data.session_id;
+            addMessage(data.reply, "assistant");
+        }
+
+        function addMessage(text, role) {
+            const chatBox = document.getElementById("chat-box");
+            const div = document.createElement("div");
+            div.classList.add("message", role);
+            div.innerText = text;
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function handleKey(event) {
+            if (event.key === "Enter") sendMessage();
+        }
+    </script>
+</body>
+</html>

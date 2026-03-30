@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+langchain-ollama
+langchain-community
+langchain-text-splitters
+langchain-huggingface
+faiss-cpu
+python-dotenv
+wikipedia
+langgraph
+pypdf
+sentence-transformers
+langchain
